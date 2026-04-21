@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Add to Skylight</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; font-size: 14px; color: #333; background: #f5f5f5; padding: 20px; }
+  .container { max-width: 500px; margin: auto; background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.1); }
+  h1 { font-size: 18px; font-weight: 600; color: #2c3e50; margin-bottom: 6px; }
+  .event-meta { font-size: 13px; color: #666; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #eee; }
+  .event-meta span { display: inline-block; margin-right: 12px; }
+  h2 { font-size: 14px; font-weight: 600; color: #555; margin-bottom: 12px; }
+  .members { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .member-btn { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1.5px solid #ddd; border-radius: 8px; cursor: pointer; transition: all 0.15s; background: white; font-size: 14px; color: #333; }
+  .member-btn:hover { border-color: #3498db; background: #f0f7ff; }
+  .member-btn.selected { border-color: #3498db; background: #e8f4fd; color: #1a6fa8; font-weight: 600; }
+  .member-btn.all-btn { grid-column: span 2; justify-content: center; border-color: #e67e22; color: #c0630f; }
+  .member-btn.all-btn:hover, .member-btn.all-btn.selected { background: #fef3e8; border-color: #e67e22; color: #c0630f; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: white; flex-shrink: 0; }
+  .check { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #ccc; margin-left: auto; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+  .member-btn.selected .check { background: #3498db; border-color: #3498db; color: white; }
+  .member-btn.all-btn.selected .check { background: #e67e22; border-color: #e67e22; color: white; }
+  .send-btn { width: 100%; padding: 12px; background: #27ae60; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+  .send-btn:hover { background: #219a52; }
+  .send-btn:disabled { background: #aaa; cursor: not-allowed; }
+  .status { margin-top: 14px; padding: 12px; border-radius: 8px; font-size: 13px; text-align: center; display: none; }
+  .status.success { background: #e8f8f0; color: #1a7a45; border: 1px solid #a8dfc0; display: block; }
+  .status.error { background: #fdecea; color: #a93226; border: 1px solid #f1a9a0; display: block; }
+  .selected-count { font-size: 13px; color: #666; text-align: center; margin-bottom: 12px; min-height: 18px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1 id="event-title">Event</h1>
+  <div class="event-meta">
+    <span id="event-date"></span>
+    <span id="event-time"></span>
+    <div id="event-notes" style="margin-top:6px; color:#888;"></div>
+  </div>
+
+  <h2>Who is this for?</h2>
+  <div class="members">
+    <button class="member-btn" data-name="Katie" onclick="toggle(this)">
+      <div class="avatar" style="background:#9b59b6;">KH</div>
+      <span>Katie</span>
+      <div class="check">&#10003;</div>
+    </button>
+    <button class="member-btn" data-name="Dave" onclick="toggle(this)">
+      <div class="avatar" style="background:#2980b9;">DH</div>
+      <span>Dave</span>
+      <div class="check">&#10003;</div>
+    </button>
+    <button class="member-btn" data-name="Henry" onclick="toggle(this)">
+      <div class="avatar" style="background:#27ae60;">HH</div>
+      <span>Henry</span>
+      <div class="check">&#10003;</div>
+    </button>
+    <button class="member-btn" data-name="Alice" onclick="toggle(this)">
+      <div class="avatar" style="background:#e74c3c;">AH</div>
+      <span>Alice</span>
+      <div class="check">&#10003;</div>
+    </button>
+    <button class="member-btn" data-name="Charlie" onclick="toggle(this)">
+      <div class="avatar" style="background:#f39c12;">CH</div>
+      <span>Charlie</span>
+      <div class="check">&#10003;</div>
+    </button>
+    <button class="member-btn all-btn" data-name="All" onclick="selectAll(this)">
+      <span>Select All</span>
+      <div class="check">&#10003;</div>
+    </button>
+  </div>
+
+  <div class="selected-count" id="selected-count"></div>
+  <button class="send-btn" id="send-btn" onclick="sendToSkylight()" disabled>Add to Skylight</button>
+  <div class="status" id="status"></div>
+</div>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const eventTitle = params.get('title') || 'Event';
+  const eventDate = params.get('date') || '';
+  const eventTime = params.get('time') || '';
+  const eventNotes = params.get('notes') || '';
+
+  document.getElementById('event-title').textContent = eventTitle;
+  document.getElementById('event-date').textContent = eventDate ? '📅 ' + eventDate : '';
+  document.getElementById('event-time').textContent = eventTime ? '🕐 ' + eventTime : '';
+  document.getElementById('event-notes').textContent = eventNotes;
+
+  function toggle(btn) {
+    if (btn.classList.contains('all-btn')) return;
+    btn.classList.toggle('selected');
+    document.querySelector('.all-btn').classList.remove('selected');
+    updateCount();
+  }
+
+  function selectAll(btn) {
+    const isSelected = btn.classList.contains('selected');
+    document.querySelectorAll('.member-btn:not(.all-btn)').forEach(b => {
+      b.classList.toggle('selected', !isSelected);
+    });
+    btn.classList.toggle('selected', !isSelected);
+    updateCount();
+  }
+
+  function updateCount() {
+    const selected = document.querySelectorAll('.member-btn.selected:not(.all-btn)');
+    const count = selected.length;
+    const sendBtn = document.getElementById('send-btn');
+    const countEl = document.getElementById('selected-count');
+    if (count === 0) {
+      countEl.textContent = '';
+      sendBtn.disabled = true;
+    } else {
+      const names = Array.from(selected).map(b => b.dataset.name).join(', ');
+      countEl.textContent = count + ' selected: ' + names;
+      sendBtn.disabled = false;
+    }
+  }
+
+  function sendToSkylight() {
+    const selected = Array.from(document.querySelectorAll('.member-btn.selected:not(.all-btn)')).map(b => b.dataset.name);
+    if (selected.length === 0) return;
+
+    const subject = encodeURIComponent(eventTitle + ' (' + selected.join(', ') + ')');
+    const body = encodeURIComponent(
+      eventTitle + '\n' +
+      (eventDate ? 'Date: ' + eventDate + '\n' : '') +
+      (eventTime ? 'Time: ' + eventTime + '\n' : '') +
+      (eventNotes ? 'Notes: ' + eventNotes + '\n' : '') +
+      'For: ' + selected.join(', ')
+    );
+
+    const mailtoLink = 'mailto:willowfold@ourskylight.com?subject=' + subject + '&body=' + body;
+    window.location.href = mailtoLink;
+
+    document.getElementById('status').className = 'status success';
+    document.getElementById('status').textContent = 'Opening email to Skylight for: ' + selected.join(', ') + '. Check your email app to send.';
+  }
+</script>
+</body>
+</html>
