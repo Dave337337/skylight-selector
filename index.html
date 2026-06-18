@@ -79,6 +79,10 @@
 </div>
 
 <script>
+  // Apps Script Web App endpoint - logs the event to the AddedEvents sheet
+  // so the next daily summary can avoid offering a duplicate Add button.
+  const LOGGER_URL = 'https://script.google.com/macros/s/AKfycbz4EsAkVi_7mIl5WlD88bY6aZb5Ywg24O2UO80jOoqbjztYl_Db4H_SvqznvxqWrKzm3A/exec';
+
   const params = new URLSearchParams(window.location.search);
   const eventTitle = params.get('title') || 'Event';
   const eventDate = params.get('date') || '';
@@ -135,6 +139,22 @@
     );
 
     const mailtoLink = 'mailto:willowfold@ourskylight.com?subject=' + subject + '&body=' + body;
+
+    // Log this event to the Google Sheet first (fire-and-forget - we don't
+    // wait for or block on the response, since mailto needs to fire quickly
+    // from a user click for mobile mail apps to open reliably). If logging
+    // fails for any reason, we still proceed to send the email - logging is
+    // a nice-to-have for de-duplication, not a blocker for the actual task.
+    const logUrl = LOGGER_URL
+      + '?action=logEvent'
+      + '&title=' + encodeURIComponent(eventTitle)
+      + '&date=' + encodeURIComponent(eventDate)
+      + '&members=' + encodeURIComponent(selected.join(', '));
+
+    fetch(logUrl, { method: 'GET', mode: 'no-cors' }).catch(function(err) {
+      console.warn('Could not log event to sheet (continuing anyway):', err);
+    });
+
     window.location.href = mailtoLink;
 
     document.getElementById('status').className = 'status success';
